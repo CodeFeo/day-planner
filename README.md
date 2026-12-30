@@ -44,6 +44,18 @@ npm run build       # production-сборка в dist/
 npm run preview     # локальный предпросмотр собранной сборки
 ```
 
-Требования к окружению сборки на этой машине: Node.js LTS (`C:\Program Files\nodejs`, в текущей сессии v26). В конфигурации Vitest включён флаг `--no-experimental-webstorage`, чтобы встроенный `localStorage` Node 26 не мешал jsdom.
+Требования к окружению сборки на этой машине: Node.js LTS (`C:\Program Files\nodejs`, в текущей сессии v26). Флаг `--no-experimental-webstorage` в конфигурации Vitest добавляется автоматически на Node 22+ (чтобы встроенный `localStorage` Node не мешал jsdom).
 
-Публикация на GitHub Pages настроена через `.github/workflows/deploy.yml`: каждый push в `main` прогоняет тесты, собирает `dist/` и публикует его на GitHub Pages с базовым путём `./` (работа в подпапке `https://<user>.github.io/<repo>/`).
+## Публикация на GitHub Pages
+
+Сайт опубликован по адресу **https://codefeo.github.io/day-planner/** из ветки `gh-pages` (режим Pages «Deploy from a branch», папка `/`). На GitHub Pages лежит только сборка из `dist/`, код лежит в ветке `main` репозитория https://github.com/CodeFeo/day-planner.
+
+Чтобы обновить опубликованное приложение после правок в коде, выполните одну команду из папки проекта:
+
+```bash
+npm run publish:pages
+```
+
+Она соберёт проект (`npm run build`), положит содержимое `dist/` в ветку `gh-pages` обычным коммитом поверх текущего (без force-push) и отправит на GitHub. Сайт обновится в течение 1–3 минут. Перед публикацией убедитесь, что изменения закоммичены в `main` (или закоммитьте их отдельно).
+
+Альтернативный workflow `.github/workflows/deploy.yml` для GitHub Actions сохранён в репозитории, но сейчас отключён: на аккаунте GitHub раннеры Actions долго не выделялись, поэтому публикация идёт напрямую через ветку `gh-pages`.
