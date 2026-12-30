@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ДЕНЬ — светлый техно-минимализм (макет)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F3F5F8;
+    --card: #FFFFFF;
+    --line: #E1E6EE;
+    --line-strong: #C9D2DF;
+    --ink: #0F172A;
+    --muted: #64748B;
+    --accent: #1D4ED8;
+    --accent-soft: #EFF4FF;
+    --cyan: #0891B2;
+    --ok: #16A34A;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    background-image:
+      linear-gradient(#E9EDF3 1px, transparent 1px),
+      linear-gradient(90deg, #E9EDF3 1px, transparent 1px);
+    background-size: 24px 24px;
+    min-height: 100vh;
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  .switcher {
+    display: flex; gap: 10px; align-items: center;
+    padding: 12px 24px; border-bottom: 1px solid var(--line);
+    background: rgba(255,255,255,0.92); backdrop-filter: blur(8px);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .switcher span { color: var(--muted); font-size: 13px; margin-right: 8px; }
+  .switcher button {
+    background: #fff; color: var(--ink); border: 1px solid var(--line-strong);
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600;
+    padding: 8px 14px; cursor: pointer; border-radius: 6px;
+  }
+  .switcher button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .stage { padding: 24px; display: flex; justify-content: center; }
+  .device-desktop { width: 100%; max-width: 1180px; background: var(--bg); border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden; }
+  .device-phone { width: 392px; background: var(--bg); border: 1px solid var(--line-strong); border-radius: 18px; overflow: hidden; }
+
+  .topbar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 18px 24px; background: var(--card); border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 20px; letter-spacing: -0.02em; }
+  .brand-mark { width: 14px; height: 14px; background: var(--accent); border-radius: 3px; box-shadow: 3px 3px 0 #93C5FD; }
+  .brand small { font-family: 'JetBrains Mono', monospace; font-weight: 500; font-size: 11px; color: var(--muted); margin-left: 6px; }
+  .status-group { display: flex; gap: 10px; align-items: center; }
+  .pill {
+    display: flex; align-items: center; gap: 7px; font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: #15803D; background: #F0FDF4; border: 1px solid #BBF7D0;
+    padding: 6px 10px; border-radius: 999px;
+  }
+  .pill i { width: 6px; height: 6px; border-radius: 50%; background: #22C55E; }
+  .icon-btn { width: 34px; height: 34px; border: 1px solid var(--line); background: #fff; border-radius: 6px; color: var(--muted); cursor: pointer; }
+
+  .datebar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 20px 24px 16px;
+  }
+  .d-label { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--accent); font-weight: 600; letter-spacing: 0.08em; }
+  .d-big { font-size: 28px; font-weight: 700; letter-spacing: -0.03em; margin-top: 4px; }
+  .date-controls { display: flex; gap: 8px; align-items: center; }
+
+  .btn {
+    height: 36px; padding: 0 14px; border-radius: 6px; font-size: 13px; font-weight: 600;
+    border: 1px solid var(--line-strong); background: #fff; color: var(--ink); cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.sm { height: 30px; padding: 0 10px; font-size: 12px; font-family: 'JetBrains Mono', monospace; }
+
+  .grid { display: grid; grid-template-columns: 296px 1fr; gap: 20px; padding: 0 24px 24px; }
+  .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .card-h {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 13px 16px; border-bottom: 1px solid var(--line);
+    font-size: 12px; font-weight: 600; letter-spacing: 0.02em;
+  }
+  .card-h .mono { font-size: 11px; color: var(--muted); font-weight: 500; }
+
+  .ring-box { display: flex; align-items: center; gap: 18px; padding: 18px 16px 10px; }
+  .ring-pct { font-family: 'JetBrains Mono', monospace; font-size: 34px; font-weight: 700; fill: var(--ink); letter-spacing: -2px; }
+  .metrics { padding: 6px 16px 14px; }
+  .m-row { display: flex; justify-content: space-between; font-size: 13px; padding: 9px 0; border-top: 1px solid var(--line); color: var(--muted); }
+  .m-row b { color: var(--ink); font-family: 'JetBrains Mono', monospace; font-weight: 600; font-size: 12px; }
+
+  /* Тепловая карта */
+  .hm { display: grid; grid-template-rows: repeat(7, 14px); grid-auto-columns: 14px; justify-content: space-between; grid-auto-flow: column; gap: 5px; padding: 14px 16px 8px; }
+  .hm i { width: 14px; height: 14px; background: #EDF1F6; border-radius: 3px; }
+  .hm-cap { padding: 6px 16px 14px; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); display: flex; justify-content: space-between; }
+
+  /* Тренировка */
+  .workout {
+    background: var(--card); border: 1px solid #BFDBFE; border-left: 3px solid var(--accent);
+    border-radius: 10px; padding: 16px 18px; position: relative;
+    background-image: linear-gradient(90deg, #F5F9FF, #FFFFFF 40%);
+  }
+  .w-tag { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 600; color: var(--accent); letter-spacing: 0.08em; text-transform: uppercase; }
+  .w-title { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; margin: 6px 0 4px; }
+  .w-sub { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+  .w-metrics { display: flex; gap: 26px; margin: 10px 0 14px; }
+  .w-metrics b { display: block; font-family: 'JetBrains Mono', monospace; font-size: 20px; }
+  .w-metrics span { font-size: 11px; color: var(--muted); }
+  .chip-ok { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; color: var(--ok); background: #ECFDF5; border: 1px solid #A7F3D0; padding: 4px 9px; border-radius: 999px; }
+
+  /* Цели */
+  .goal { padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .goal:last-of-type { border-bottom: none; }
+  .g-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 9px; }
+  .g-name { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 9px; }
+  .g-dot { width: 8px; height: 8px; border-radius: 2px; background: var(--accent); }
+  .g-val { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600; color: var(--ink); }
+  .g-val span { color: var(--muted); font-weight: 400; }
+  .bar { height: 5px; background: #EDF1F7; border-radius: 3px; overflow: hidden; margin-bottom: 10px; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, #1D4ED8, #38BDF8); border-radius: 3px; }
+  .goal.done .bar i { background: var(--ok); }
+  .goal.done .g-name { color: var(--muted); }
+  .g-actions { display: flex; gap: 6px; }
+  .add-row { padding: 11px 16px; font-size: 12px; color: var(--accent); font-weight: 600; background: #FAFBFD; }
+
+  /* Задачи */
+  .task { display: flex; align-items: center; gap: 11px; padding: 11px 16px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .task:last-of-type { border-bottom: none; }
+  .cb { width: 18px; height: 18px; border: 1.5px solid var(--line-strong); border-radius: 4px; flex-shrink: 0; }
+  .task.done .cb { background: var(--accent); border-color: var(--accent); position: relative; }
+  .task.done .cb::after { content: '✓'; color: #fff; font-size: 12px; position: absolute; left: 3px; top: -1px; }
+  .task.done .t-name { color: var(--muted); text-decoration: line-through; }
+  .t-tag { margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); background: #F1F5F9; padding: 3px 7px; border-radius: 4px; }
+
+  /* Полоса дней */
+  .days-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; padding: 0 24px 20px; }
+  .d-chip { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 9px 6px; text-align: center; }
+  .d-chip.today { border-color: var(--accent); background: var(--accent-soft); }
+  .d-chip .dn { font-size: 11px; color: var(--muted); }
+  .d-chip .dp { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600; margin-top: 4px; }
+
+  .bottom-nav { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); background: #fff; }
+  .bn-item { padding: 13px 4px 15px; text-align: center; font-size: 11px; color: var(--muted); font-weight: 500; position: relative; }
+  .bn-item.active { color: var(--accent); font-weight: 600; }
+  .bn-item.active::before { content: ''; position: absolute; top: 0; left: 30%; right: 30%; height: 2px; background: var(--accent); }
+
+  .phone-body .col { padding: 0 14px 14px; gap: 12px; }
+  .phone-body .topbar { padding: 14px; }
+  .phone-body .datebar { padding: 14px 14px 12px; }
+  .phone-body .d-big { font-size: 22px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="switcher">
+  <span>Светлый техно-минимализм · макет:</span>
+  <button id="btn-desktop" class="active" onclick="setView('desktop')">Десктоп</button>
+  <button id="btn-phone" onclick="setView('phone')">Телефон</button>
+  <button id="btn-done" class="mono" style="margin-left:auto" onclick="toggleWorkoutDone()">Тренировка выполнена ✓</button>
+</div>
+
+<div class="stage" id="stage-desktop">
+  <div class="device-desktop">
+    <div class="topbar">
+      <div class="brand"><span class="brand-mark"></span>ДЕНЬ<small>DAY.OS / 1.0</small></div>
+      <div class="status-group">
+        <div class="pill"><i></i>Я.Диск · синхронизировано</div>
+        <button class="icon-btn">⚙</button>
+      </div>
+    </div>
+    <div class="datebar">
+      <div>
+        <div class="d-label">ДЕНЬ 365 · СРЕДА</div>
+        <div class="d-big">30 декабря</div>
+      </div>
+      <div class="date-controls">
+        <button class="btn sm">←</button>
+        <button class="btn sm">Сегодня</button>
+        <button class="btn sm">→</button>
+      </div>
+    </div>
+    <div class="days-strip">
+      <div class="d-chip"><div class="dn">ПН</div><div class="dp">85%</div></div>
+      <div class="d-chip"><div class="dn">ВТ</div><div class="dp">60%</div></div>
+      <div class="d-chip today"><div class="dn" style="color:var(--accent)">СР</div><div class="dp" style="color:var(--accent)">57%</div></div>
+      <div class="d-chip"><div class="dn">ЧТ</div><div class="dp" style="color:var(--muted)">·</div></div>
+      <div class="d-chip"><div class="dn">ПТ</div><div class="dp" style="color:var(--muted)">·</div></div>
+      <div class="d-chip"><div class="dn">СБ</div><div class="dp" style="color:var(--muted)">·</div></div>
+      <div class="d-chip"><div class="dn">ВС</div><div class="dp" style="color:var(--muted)">·</div></div>
+    </div>
+    <div class="grid">
+      <div class="col">
+        <div class="card">
+          <div class="card-h">Прогресс дня <span class="mono">4 / 7</span></div>
+          <div class="ring-box">
+            <svg width="104" height="104" viewBox="0 0 104 104">
+              <circle cx="52" cy="52" r="44" fill="none" stroke="#EDF1F7" stroke-width="9"/>
+              <circle cx="52" cy="52" r="44" fill="none" stroke="#1D4ED8" stroke-width="9" stroke-linecap="round"
+                stroke-dasharray="276.5" stroke-dashoffset="118" transform="rotate(-90 52 52)"/>
+              <text x="52" y="58" text-anchor="middle" class="ring-pct" style="font-size:22px">57%</text>
+            </svg>
+            <div>
+              <div class="mono" style="font-size:11px; color:var(--muted)">ОСТАЛОСЬ</div>
+              <div style="font-size:22px; font-weight:700; margin:2px 0 6px">3 пункта</div>
+              <div class="mono" style="font-size:11px; color:var(--accent)">до 100%</div>
+            </div>
+          </div>
+          <div class="metrics">
+            <div class="m-row"><span>Задачи</span><b>2 / 3</b></div>
+            <div class="m-row"><span>Цели с прогрессом</span><b>2 / 4</b></div>
+            <div class="m-row"><span>Серия дней</span><b>12 дн.</b></div>
+          </div>
+          <div style="padding: 0 16px 16px"><button class="btn sm" style="width:100%; justify-content:center">Перенести остаток →</button></div>
+        </div>
+        <div class="card">
+          <div class="card-h">Активность <span class="mono">28 дней</span></div>
+          <div class="hm" id="hm1"></div>
+          <div class="hm-cap"><span>меньше</span><span>больше</span></div>
+        </div>
+      </div>
+      <div class="col" id="desktop-main"></div>
+    </div>
+  </div>
+</div>
+
+<div class="stage hidden" id="stage-phone">
+  <div class="device-phone phone-body">
+    <div class="topbar">
+      <div class="brand"><span class="brand-mark"></span>ДЕНЬ</div>
+      <div class="pill"><i></i>Синхр.</div>
+    </div>
+    <div class="datebar">
+      <div>
+        <div class="d-label">СРЕДА</div>
+        <div class="d-big">30 декабря</div>
+      </div>
+      <div class="date-controls">
+        <button class="btn sm">‹</button>
+        <button class="btn sm">›</button>
+      </div>
+    </div>
+    <div class="col" style="padding: 0 14px 12px">
+      <div class="card">
+        <div style="padding: 12px 16px; display:flex; align-items:center; justify-content:space-between">
+          <div><div class="mono" style="font-size:10px; color:var(--muted)">ПРОГРЕСС ДНЯ</div><div style="font-weight:700; font-size:20px">57% <span style="font-weight:400; color:var(--muted); font-size:13px">4/7</span></div></div>
+          <div class="bar" style="width:120px; margin:0"><i style="width:57%"></i></div>
+        </div>
+      </div>
+      <div id="phone-top-workout"></div>
+    </div>
+    <div class="col" id="phone-rest"></div>
+    <div class="bottom-nav">
+      <div class="bn-item active">День</div>
+      <div class="bn-item">Неделя</div>
+      <div class="bn-item">Тренировки</div>
+      <div class="bn-item">Настройки</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let workoutDone = false;
+
+  // heatmap
+  const hm = document.getElementById('hm1');
+  const shades = ['#EDF1F6', '#DBEAFE', '#93C5FD', '#3B82F6', '#1D4ED8'];
+  let seed = 7;
+  for (let i = 0; i < 28; i++) {
+    seed = (seed * 16807) % 2147483647;
+    const lvl = i > 23 ? (i % 3) + 1 : seed % 5;
+    const cell = document.createElement('i');
+    cell.style.background = shades[lvl];
+    hm.appendChild(cell);
+  }
+
+  function workoutCard(compact) {
+    if (!workoutDone) {
+      return `
+      <div class="workout">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px">
+          <div class="w-tag">Интеграция · Тренировки</div>
+          <span class="chip-ok" style="color:var(--accent); background:var(--accent-soft); border-color:#BFDBFE">План 18:00</span>
+        </div>
+        <div class="w-title">Верх · Силовая</div>
+        <div class="w-sub">Шаблон из приложения «Тренировки» · по напоминанию</div>
+        <button class="btn sm">${compact ? 'Открыть в приложении ↗' : 'Открыть в приложении «Тренировки» ↗'}</button>
+      </div>`;
+    }
+    return `
+      <div class="workout" style="background-image:none">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px">
+          <div class="w-tag" style="color:var(--ok)">Интеграция · Тренировки</div>
+          <span class="chip-ok">✓ Засчитана автоматически</span>
+        </div>
+        <div class="w-title">Верх · Силовая</div>
+        <div class="w-metrics">
+          <div><b>54 мин</b><span>длительность</span></div>
+          <div><b>6 240 кг</b><span>тоннаж</span></div>
+          <div><b>+1</b><span>рекорд</span></div>
+        </div>
+      </div>`;
+  }
+
+  function goalsHtml() {
+    return `
+      <div class="card">
+        <div class="card-h">Цели с прогрессом <span class="mono">2 / 4</span></div>
+        <div class="goal">
+          <div class="g-top"><span class="g-name"><i class="g-dot"></i>Чтение</span><span class="g-val">12 <span>/ 20 мин</span></span></div>
+          <div class="bar"><i style="width:60%"></i></div>
+          <div class="g-actions"><button class="btn sm primary">+5 мин</button><button class="btn sm">+1</button><button class="btn sm">−1</button></div>
+        </div>
+        <div class="goal done">
+          <div class="g-top"><span class="g-name"><i class="g-dot" style="background:var(--ok)"></i>Вода</span><span class="g-val">2 / 2 л</span></div>
+          <div class="bar"><i style="width:100%"></i></div>
+        </div>
+        <div class="goal">
+          <div class="g-top"><span class="g-name"><i class="g-dot" style="background:var(--cyan)"></i>Шаги</span><span class="g-val">6 400 <span>/ 10 000</span></span></div>
+          <div class="bar"><i style="width:64%; background:linear-gradient(90deg,#0891B2,#22D3EE)"></i></div>
+          <div class="g-actions"><button class="btn sm primary">+500</button><button class="btn sm">+100</button></div>
+        </div>
+        <div class="add-row">+ Добавить цель с прогрессом</div>
+      </div>
+      <div class="card">
+        <div class="card-h">Задачи на день <span class="mono">2 / 3</span></div>
+        <div class="task done"><div class="cb"></div><span class="t-name">Отправить дизайн-документ</span><span class="t-tag">09:30</span></div>
+        <div class="task done"><div class="cb"></div><span class="t-name">Созвон с командой</span></div>
+        <div class="task"><div class="cb"></div><span class="t-name">Купить протеин и воду</span><span class="t-tag">Вечер</span></div>
+        <div class="add-row">+ Добавить задачу</div>
+      </div>`;
+  }
+
+  function render() {
+    document.getElementById('desktop-main').innerHTML = workoutCard(false) + goalsHtml();
+    document.getElementById('phone-top-workout').innerHTML = workoutCard(true);
+    document.getElementById('phone-rest').innerHTML = goalsHtml();
+  }
+  function setView(v) {
+    document.getElementById('stage-desktop').classList.toggle('hidden', v !== 'desktop');
+    document.getElementById('stage-phone').classList.toggle('hidden', v !== 'phone');
+    document.getElementById('btn-desktop').classList.toggle('active', v === 'desktop');
+    document.getElementById('btn-phone').classList.toggle('active', v === 'phone');
+  }
+  function toggleWorkoutDone() {
+    workoutDone = !workoutDone;
+    render();
+  }
+  if (new URLSearchParams(location.search).get('view') === 'phone') setView('phone');
+  render();
+</script>
+</body>
+</html>
