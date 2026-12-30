@@ -46,16 +46,14 @@ npm run preview     # локальный предпросмотр собранн
 
 Требования к окружению сборки на этой машине: Node.js LTS (`C:\Program Files\nodejs`, в текущей сессии v26). Флаг `--no-experimental-webstorage` в конфигурации Vitest добавляется автоматически на Node 22+ (чтобы встроенный `localStorage` Node не мешал jsdom).
 
-## Публикация на GitHub Pages
+## Хостинг и обновление приложения
 
-Сайт опубликован по адресу **https://codefeo.github.io/day-planner/** из ветки `gh-pages` (режим Pages «Deploy from a branch», папка `/`). На GitHub Pages лежит только сборка из `dist/`, код лежит в ветке `main` репозитория https://github.com/CodeFeo/day-planner.
+**Рабочий адрес PWA (основной):** https://sensational-cheesecake-82bba2.netlify.app — хостится на Netlify (бесплатный тариф, режим Project visibility = Public). На хостинге лежит только собранный код из `dist/` без Client ID, токенов и пользовательских данных.
 
-Чтобы обновить опубликованное приложение после правок в коде, выполните одну команду из папки проекта:
+Как обновить сайт на Netlify после изменений в коде (адрес при этом **не меняется**, введённые на устройствах токены и ярлыки сохраняются):
 
-```bash
-npm run publish:pages
-```
+1. Выполните `npm run test` и `npm run build` — свежая сборка появится в папке `dist/` (или скопируйте её в отдельную папку, например `C:\Users\feoni\ClaudeBest\day-planner-netlify`).
+2. В браузере, где выполнен вход в Netlify, откройте раздел Deploys сайта: https://app.netlify.com/projects/sensational-cheesecake-82bba2/deploys
+3. Перетащите мышкой папку со свежей сборкой (где сразу лежит `index.html`) в пунктирную область «Drag and drop your site folder here». Через ~10–15 секунд новая версия опубликуется на том же адресе.
 
-Она соберёт проект (`npm run build`), положит содержимое `dist/` в ветку `gh-pages` обычным коммитом поверх текущего (без force-push) и отправит на GitHub. Сайт обновится в течение 1–3 минут. Перед публикацией убедитесь, что изменения закоммичены в `main` (или закоммитьте их отдельно).
-
-Альтернативный workflow `.github/workflows/deploy.yml` для GitHub Actions сохранён в репозитории, но сейчас отключён: на аккаунте GitHub раннеры Actions долго не выделялись, поэтому публикация идёт напрямую через ветку `gh-pages`.
+Код проекта хранится в публичном репозитории https://github.com/CodeFeo/day-planner (ветка `main`). Ветка `gh-pages` и адрес https://codefeo.github.io/day-planner/ настроены как запасной хостинг на GitHub Pages, но на дату настройки GitHub не выделял раннеры Actions для репозитория (внутренний билд висел в `queued`/`building`), поэтому основным выбран Netlify. Обновить `gh-pages` можно командой `npm run publish:pages`. Workflow `.github/workflows/deploy.yml` отключён.

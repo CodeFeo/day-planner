@@ -30,7 +30,7 @@ export function WorkoutCard({ date }: { date: string }) {
           {hasPlan ? 'Тренировка по плану выполнена' : 'Тренировка вне расписания — засчитана в день'}
         </div>
         <div className="w-metrics">
-          <div><b>{formatNumberRu(Math.round(last.durationSec / 60))} мин</b><span>длительность</span></div>
+          <div><b>{formatNumberRu(Math.floor(last.durationSec / 60))} мин</b><span>длительность</span></div>
           <div><b>{formatNumberRu(Math.round(last.tonnageKg))} кг</b><span>тоннаж</span></div>
           <div><b>{last.recordsCount}</b><span>рекордов</span></div>
         </div>
