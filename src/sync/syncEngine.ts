@@ -3,11 +3,12 @@ import { createClock } from '../domain/clock';
 import { DiskClient, DiskApiError } from './yandexDisk';
 import { mergePlannerData, pruneTombstones, isMergedInto, canonicalDataJson } from '../domain/merge';
 import {
-  PlannerData, WorkoutFacts, parsePlannerData, emptyPlannerData, isEmptyPlannerData, parseWorkoutFacts
+  PlannerData, WorkoutFacts, GarminFacts, parsePlannerData, emptyPlannerData, isEmptyPlannerData, parseWorkoutFacts, parseGarminFacts
 } from '../domain/model';
 
 export const PLANNER_FILE = 'app:/planner-data.json';
 export const FACTS_FILE = 'app:/workout-facts.json';
+export const GARMIN_FILE = 'app:/garmin-facts.json';
 
 export type SyncStateKind = 'idle' | 'syncing' | 'synced' | 'pending' | 'offline' | 'error' | 'reauth' | 'needsChoice';
 
@@ -22,12 +23,14 @@ export interface SyncStatus {
 export interface SyncEngine {
   getStatus(): SyncStatus;
   getWorkoutFacts(): WorkoutFacts | null;
+  getGarminFacts(): GarminFacts | null;
   subscribe(fn: () => void): () => void;
   syncNow(): Promise<void>;
   notifyLocalChange(): void;
   resolveInitialChoice(choice: 'merge' | 'keepDevice'): Promise<void>;
   forceUploadLocal(): Promise<void>;
   refreshWorkoutFacts(): Promise<void>;
+  refreshGarminFacts(): Promise<void>;
   start(): () => void;
 }
 
@@ -49,6 +52,7 @@ export function createSyncEngine(deps: {
     pending: localStore.loadMeta().pendingChanges
   };
   let facts: WorkoutFacts | null = localStore.loadFactsCache().facts;
+  let garminFacts: GarminFacts | null = localStore.loadGarminCache().facts;
   const listeners = new Set<() => void>();
 
   function setStatus(next: SyncStatus) {
@@ -105,6 +109,35 @@ export function createSyncEngine(deps: {
       emit();
     } catch {
       // Сводка тренировок вспомогательна: её сбой чтения не ломает синхронизацию планировщика
+    }
+  }
+
+  async function refreshGarminInner(client: DiskClient): Promise<void> {
+    try {
+      const meta = await client.getMetadata(GARMIN_FILE);
+      if (!meta.exists) {
+        if (garminFacts !== null || localStore.loadGarminCache().tag !== '') {
+          garminFacts = null;
+          localStore.saveGarminCache(null, '');
+          emit();
+        }
+        return;
+      }
+      const tag = `${meta.md5 ?? ''}:${meta.modified ?? ''}`;
+      const cached = localStore.loadGarminCache();
+      if (tag !== ':' && cached.tag === tag && cached.facts) return;
+      const res = await client.readFileJson(GARMIN_FILE);
+      if (!res.exists) {
+        garminFacts = null;
+        localStore.saveGarminCache(null, '');
+      } else {
+        const parsed = parseGarminFacts(res.data);
+        garminFacts = parsed;
+        localStore.saveGarminCache(parsed, parsed ? tag : '');
+      }
+      emit();
+    } catch {
+      // Сводка Garmin вспомогательна: её сбой чтения не ломает синхронизацию планировщика
     }
   }
 
@@ -171,6 +204,7 @@ export function createSyncEngine(deps: {
     setStatus({ state: 'syncing', message: 'Синхронизация…', lastSyncedAt: meta0.lastSyncedAt, pending: meta0.pendingChanges });
     try {
       await refreshFactsInner(client);
+      await refreshGarminInner(client);
       const read = await client.readFileJson(PLANNER_FILE);
       const meta = localStore.loadMeta();
       const local = localStore.loadData().data;
@@ -242,6 +276,7 @@ export function createSyncEngine(deps: {
   const api: SyncEngine = {
     getStatus: () => status,
     getWorkoutFacts: () => facts,
+    getGarminFacts: () => garminFacts,
     subscribe(fn) {
       listeners.add(fn);
       return () => listeners.delete(fn);
@@ -295,6 +330,13 @@ export function createSyncEngine(deps: {
         const auth = localStore.loadAuth();
         if (!auth || !auth.token.trim() || !isOnline()) return;
         await refreshFactsInner(deps.makeDiskClient(auth.token));
+      });
+    },
+    refreshGarminFacts() {
+      return enqueue(async () => {
+        const auth = localStore.loadAuth();
+        if (!auth || !auth.token.trim() || !isOnline()) return;
+        await refreshGarminInner(deps.makeDiskClient(auth.token));
       });
     },
     start() {

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { createSyncEngine, PLANNER_FILE } from './syncEngine';
+import { createSyncEngine, PLANNER_FILE, GARMIN_FILE } from './syncEngine';
 import { createLocalStore } from '../storage/localStore';
 import { createClock } from '../domain/clock';
 import { DiskClient, DiskApiError } from './yandexDisk';
@@ -14,7 +14,7 @@ function setupClientMock() {
   const mock = {
     verifyToken: vi.fn(async () => undefined),
     getMetadata: vi.fn(async () => ({ exists: false })),
-    readFileJson: vi.fn(async (): Promise<{ exists: boolean; data: unknown }> => ({ exists: false, data: null })),
+    readFileJson: vi.fn(async (_p: string): Promise<{ exists: boolean; data: unknown }> => ({ exists: false, data: null })),
     writeFileJson: vi.fn(async (_p: string, data: unknown) => ({ confirmed: true, remoteData: data }))
   };
   return mock;
@@ -172,5 +172,41 @@ describe('syncEngine', () => {
     localStore.saveLocalData(dataWith([task('t1', 'Обычная')]), { markDirty: true });
     await engine.syncNow();
     expect(engine.getStatus().state).toBe('synced');
+  });
+
+  it('читает garmin-facts.json с Диска в отдельный кэш и никогда не пишет его обратно на Диск', async () => {
+    const mock = setupClientMock();
+    const garminPayload = {
+      format: 'GarminFacts', version: 1, exportedAt: '2027-01-02T09:15:00+07:00',
+      days: { '2027-01-02': { date: '2027-01-02', steps: 7777, activities: [] } }
+    };
+    mock.getMetadata = vi.fn(async (p: string) => (p === GARMIN_FILE ? { exists: true, md5: 'gm1', modified: '2027-01-02' } : { exists: false }));
+    mock.readFileJson = vi.fn(async (p: string) => (p === GARMIN_FILE ? { exists: true, data: garminPayload } : { exists: true, data: dataWith([]) }));
+
+    const { engine, localStore } = makeEngine(mock as unknown as DiskClient);
+    localStore.saveMeta({ pendingChanges: false, lastSyncedAt: 999, changeCounter: 0 });
+    await engine.syncNow();
+
+    expect(engine.getStatus().state).toBe('synced');
+    expect(engine.getGarminFacts()?.days['2027-01-02']?.steps).toBe(7777);
+    expect(localStore.loadGarminCache().facts?.days['2027-01-02']?.steps).toBe(7777);
+    expect(mock.writeFileJson.mock.calls.every((c) => c[0] !== GARMIN_FILE)).toBe(true);
+    expect(mock.readFileJson.mock.calls.filter((c) => c[0] === GARMIN_FILE)).toHaveLength(1);
+
+    await engine.refreshGarminFacts();
+    expect(mock.readFileJson.mock.calls.filter((c) => c[0] === GARMIN_FILE)).toHaveLength(1);
+  });
+
+  it('отсутствие файла Garmin и ошибки чтения Garmin не ломают синхронизацию планировщика', async () => {
+    const mock = setupClientMock();
+    mock.getMetadata = vi.fn(async (p: string) => {
+      if (p === GARMIN_FILE) throw new DiskApiError(503, 'garmin unavailable', 'http');
+      return { exists: false };
+    });
+    const { engine, localStore } = makeEngine(mock as unknown as DiskClient);
+    localStore.saveLocalData(dataWith([task('t1', 'Задача')]), { markDirty: true });
+    await engine.syncNow();
+    expect(engine.getStatus().state).toBe('synced');
+    expect(engine.getGarminFacts()).toBeNull();
   });
 });

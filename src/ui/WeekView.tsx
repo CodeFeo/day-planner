@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { usePlanner } from '../state/context';
 import { addDays, mondayOfWeek } from '../domain/dateUtils';
-import { dayProgress, visibleTasks, activeGoalsForDate, getGoalValue, isGoalDone, workoutsOnDate, hasWorkoutItem } from '../domain/dayLogic';
+import { dayProgress, visibleTasks, activeGoalsForDate, effectiveGoalValue, isGoalDone, workoutsOnDate, hasWorkoutItem } from '../domain/dayLogic';
 import { heatmapData, currentStreak, goalSeries28 } from '../domain/stats';
 import { formatDateRuLong, weekdayRuFull, formatNumberRu } from './formatters';
 import { Heatmap } from './Heatmap';
@@ -16,11 +16,11 @@ export function WeekView() {
   const mon = mondayOfWeek(anchor);
   const days = Array.from({ length: 7 }, (_, i) => addDays(mon, i));
   const { goalDefs, tasks, goalProgress } = state.data;
-  const heatmap = heatmapData(goalDefs, tasks, goalProgress, state.today, state.facts);
-  const streak = currentStreak(goalDefs, tasks, goalProgress, state.today, state.facts);
+  const heatmap = heatmapData(goalDefs, tasks, goalProgress, state.today, state.facts, state.garminFacts);
+  const streak = currentStreak(goalDefs, tasks, goalProgress, state.today, state.facts, undefined, state.garminFacts);
 
   const activeGoal = defs.find((g) => g.id === effectiveGoalId);
-  const series = activeGoal ? goalSeries28(goalProgress, activeGoal.id, state.today) : [];
+  const series = activeGoal ? goalSeries28(goalProgress, activeGoal.id, state.today, activeGoal, state.garminFacts) : [];
   const maxScale = activeGoal && series.length ? Math.max(activeGoal.target, ...series.map((p) => p.value), 1) : 1;
   const polyPoints = series.map((p, i) => `${30 + i * (540 / 27)},${135 - (p.value / maxScale) * 115}`).join(' ');
   const targetY = activeGoal ? 135 - (activeGoal.target / maxScale) * 115 : 0;
@@ -42,11 +42,11 @@ export function WeekView() {
       <section className="card" aria-label="Дни недели">
         <div className="card-h">Дни недели</div>
         {days.map((d) => {
-          const dp = dayProgress(goalDefs, tasks, goalProgress, d, state.facts);
+          const dp = dayProgress(goalDefs, tasks, goalProgress, d, state.facts, state.garminFacts);
           const vt = visibleTasks(tasks, d);
           const vg = activeGoalsForDate(goalDefs, d);
           const tDone = vt.filter((t) => t.done).length;
-          const gDone = vg.filter((g) => isGoalDone(g, getGoalValue(goalProgress, g.id, d))).length;
+          const gDone = vg.filter((g) => isGoalDone(g, effectiveGoalValue(goalProgress, g, d, state.garminFacts))).length;
           const wText = workoutsOnDate(state.facts, d).length > 0 ? ' · Тренировка ✓' : hasWorkoutItem(state.facts, d) ? ' · Тренировка по плану' : '';
           return (
             <div key={d} className="week-row">

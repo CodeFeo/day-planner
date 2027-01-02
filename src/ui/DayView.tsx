@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { usePlanner } from '../state/context';
-import { activeGoalsForDate, visibleTasks, getGoalValue, isGoalDone, dayProgress, carryOverUnfinished } from '../domain/dayLogic';
+import { activeGoalsForDate, visibleTasks, effectiveGoalValue, isGoalDone, dayProgress, carryOverUnfinished } from '../domain/dayLogic';
 import { addDays } from '../domain/dateUtils';
 import { currentStreak, heatmapData } from '../domain/stats';
 import { formatDateRuLong, weekdayRuFull } from './formatters';
@@ -11,6 +11,7 @@ import { GoalCard } from './GoalCard';
 import { GoalForm } from './GoalForm';
 import { TaskList } from './TaskList';
 import { WorkoutCard } from './WorkoutCard';
+import { GarminCard } from './GarminCard';
 
 export function DayView() {
   const { state, store } = usePlanner();
@@ -18,12 +19,12 @@ export function DayView() {
   const { goalDefs, tasks, goalProgress } = state.data;
   const goals = activeGoalsForDate(goalDefs, date);
   const vTasks = visibleTasks(tasks, date);
-  const goalDone = goals.filter((g) => isGoalDone(g, getGoalValue(goalProgress, g.id, date))).length;
+  const goalDone = goals.filter((g) => isGoalDone(g, effectiveGoalValue(goalProgress, g, date, state.garminFacts))).length;
   const taskDone = vTasks.filter((t) => t.done).length;
   const hasUnfinished = vTasks.some((t) => !t.done);
-  const dp = dayProgress(goalDefs, tasks, goalProgress, date, state.facts);
-  const streak = currentStreak(goalDefs, tasks, goalProgress, state.today, state.facts);
-  const heatmap = heatmapData(goalDefs, tasks, goalProgress, state.today, state.facts);
+  const dp = dayProgress(goalDefs, tasks, goalProgress, date, state.facts, state.garminFacts);
+  const streak = currentStreak(goalDefs, tasks, goalProgress, state.today, state.facts, undefined, state.garminFacts);
+  const heatmap = heatmapData(goalDefs, tasks, goalProgress, state.today, state.facts, state.garminFacts);
   const [showGoalForm, setShowGoalForm] = useState(false);
   const [confirmCarry, setConfirmCarry] = useState(false);
 
@@ -81,10 +82,11 @@ export function DayView() {
 
         <div className="col">
           <WorkoutCard date={date} />
+          <GarminCard date={date} />
           <section className="card" aria-label="Цели с прогрессом">
             <div className="card-h">Цели с прогрессом <span className="mono">{goalDone} / {goals.length}</span></div>
             {goals.map((g) => (
-              <GoalCard key={g.id} goal={g} value={getGoalValue(goalProgress, g.id, date)} />
+              <GoalCard key={g.id} goal={g} value={effectiveGoalValue(goalProgress, g, date, state.garminFacts)} />
             ))}
             {goals.length === 0 && !showGoalForm && (
               <div className="card-body muted" style={{ fontSize: 13 }}>На этот день нет активных целей с прогрессом — добавьте первую ниже.</div>

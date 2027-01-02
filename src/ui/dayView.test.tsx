@@ -9,20 +9,22 @@ import { createClock } from '../domain/clock';
 import { SyncEngine } from '../sync/syncEngine';
 import { DayView, ToastHost } from './DayView';
 import { formatNumberRu } from './formatters';
-import { WorkoutFacts } from '../domain/model';
+import { WorkoutFacts, GarminFacts } from '../domain/model';
 import { formatLocalDate } from '../domain/dateUtils';
 
-function makeTestStore(facts: WorkoutFacts | null = null): PlannerStore {
+function makeTestStore(facts: WorkoutFacts | null = null, garminFacts: GarminFacts | null = null): PlannerStore {
   const idle = { state: 'idle' as const, message: '', lastSyncedAt: null, pending: false };
   const fakeSync: SyncEngine = {
     getStatus: () => idle,
     getWorkoutFacts: () => facts,
+    getGarminFacts: () => garminFacts,
     subscribe: () => () => {},
     syncNow: async () => {},
     notifyLocalChange: () => {},
     resolveInitialChoice: async () => {},
     forceUploadLocal: async () => {},
     refreshWorkoutFacts: async () => {},
+    refreshGarminFacts: async () => {},
     start: () => () => {}
   };
   window.localStorage.clear();
@@ -195,5 +197,52 @@ describe('DayView UI', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('карточка Garmin показывает шаги, сон и активности и не рисует плитки с null-метриками, а привязанная цель скрывает ручные кнопки', () => {
+    const gf: GarminFacts = {
+      format: 'GarminFacts', version: 1, exportedAt: new Date().toISOString(),
+      days: {
+        [formatLocalDate(Date.now())]: {
+          date: formatLocalDate(Date.now()), steps: 8200, stepGoal: 10000, sleepSeconds: 26400, sleepScore: 79,
+          restingHeartRate: 54, avgStress: null, bodyBatteryHigh: null, bodyBatteryLow: null, trainingReadiness: null,
+          activities: [{ id: 1, kind: 'running', typeKey: 'running', title: 'Утренний бег', startTimeLocal: '2027-01-02T07:10:00', durationSec: 1800, distanceMeters: 5000, avgHeartRate: 135, calories: 350 }]
+        }
+      }
+    };
+    const store = makeTestStore(null, gf);
+    store.addGoalDef({ title: 'Шаги дня', unit: 'шаг.', target: 8000, step: 1000, activeWeekdays: [1, 2, 3, 4, 5, 6, 7], colorTag: 'blue', garminSource: 'steps' });
+    renderDay(store);
+
+    expect(screen.getByTestId('garmin-tile-steps')).toHaveTextContent(/8 200/);
+    expect(screen.getByTestId('garmin-tile-sleep')).toHaveTextContent(/7 ч 20 мин/);
+    expect(screen.getByText(/оценка 79/)).toBeInTheDocument();
+    expect(screen.getByText('Утренний бег')).toBeInTheDocument();
+    const actRow = screen.getByText('Утренний бег').closest('.act-row') as HTMLElement;
+    expect(actRow.textContent).toContain('5 км');
+    expect(actRow.textContent).toContain('30 мин');
+    expect(actRow.textContent).toContain('6:00/км');
+    expect(screen.queryByTestId('garmin-tile-bb')).toBeNull();
+    expect(screen.queryByText('готовность из 100')).toBeNull();
+
+    expect(screen.getByText('Прогресс с часов Garmin · шаги')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Увеличить Шаги дня' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Уменьшить Шаги дня' })).toBeNull();
+  });
+
+  it('переключатель Garmin в Настройках скрывает блок Garmin на экране дня', async () => {
+    const user = userEvent.setup();
+    const store = makeTestStore();
+    const { render: renderApp } = await import('@testing-library/react');
+    const App = (await import('../App')).default;
+    const view = renderApp(<App store={store} />);
+    expect(screen.getByLabelText('Garmin дня')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Настройки' }));
+    const toggle = screen.getByRole('button', { name: 'Блок Garmin на экране дня: показан' });
+    await user.click(toggle);
+    expect(store.getState().garminVisible).toBe(false);
+    await user.click(screen.getByRole('button', { name: 'День' }));
+    expect(screen.queryByLabelText('Garmin дня')).toBeNull();
+    view.unmount();
   });
 });

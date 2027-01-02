@@ -1,4 +1,4 @@
-import { GoalDef, GoalProgress, Task, WorkoutFacts, WorkoutFactItem, WorkoutReminder } from './model';
+import { GoalDef, GoalProgress, Task, WorkoutFacts, WorkoutFactItem, WorkoutReminder, GarminFacts } from './model';
 import { addDays, dayOfWeekISO, formatLocalDate } from './dateUtils';
 
 export const round4 = (n: number): number => Math.round(n * 10000) / 10000;
@@ -33,6 +33,22 @@ export function goalRecordFor(progress: GoalProgress[], goalId: string, date: st
 export function getGoalValue(progress: GoalProgress[], goalId: string, date: string): number {
   const rec = goalRecordFor(progress, goalId, date);
   return rec && rec.deletedAt == null ? rec.value : 0;
+}
+
+const CARDIO_KINDS = new Set(['running', 'walking', 'cycling']);
+
+export function effectiveGoalValue(progress: GoalProgress[], goal: GoalDef, date: string, garminFacts: GarminFacts | null = null): number {
+  if (!goal.garminSource) return getGoalValue(progress, goal.id, date);
+  const day = garminFacts?.days?.[date];
+  if (!day) return 0;
+  if (goal.garminSource === 'steps') return day.steps ?? 0;
+  const cardio = day.activities.filter((a) => CARDIO_KINDS.has(a.kind));
+  if (goal.garminSource === 'cardioMinutes') {
+    const sec = cardio.reduce((s, a) => s + a.durationSec, 0);
+    return Math.floor(sec / 60);
+  }
+  const meters = cardio.reduce((s, a) => s + a.distanceMeters, 0);
+  return Math.round((meters / 1000) * 10) / 10;
 }
 
 export function isGoalDone(def: GoalDef, value: number): boolean {
@@ -81,14 +97,15 @@ export function hasWorkoutItem(facts: WorkoutFacts | null, date: string): boolea
 }
 
 export function dayProgress(
-  goalDefs: GoalDef[], tasks: Task[], goalProgress: GoalProgress[], date: string, facts: WorkoutFacts | null
+  goalDefs: GoalDef[], tasks: Task[], goalProgress: GoalProgress[], date: string, facts: WorkoutFacts | null,
+  garminFacts: GarminFacts | null = null
 ): { total: number; done: number; percent: number } {
   const vTasks = visibleTasks(tasks, date);
   const vGoals = activeGoalsForDate(goalDefs, date);
   const factDone = workoutsOnDate(facts, date).length > 0;
   const hasW = hasWorkoutItem(facts, date) || factDone;
   const total = vTasks.length + vGoals.length + (hasW ? 1 : 0);
-  const done = vTasks.filter((t) => t.done).length + vGoals.filter((g) => isGoalDone(g, getGoalValue(goalProgress, g.id, date))).length + (factDone ? 1 : 0);
+  const done = vTasks.filter((t) => t.done).length + vGoals.filter((g) => isGoalDone(g, effectiveGoalValue(goalProgress, g, date, garminFacts))).length + (factDone ? 1 : 0);
   const percent = total === 0 ? 0 : Math.round((100 * done) / total);
   return { total, done, percent };
 }

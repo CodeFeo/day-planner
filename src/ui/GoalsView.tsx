@@ -1,7 +1,7 @@
 import { useState, FormEvent } from 'react';
-import { ColorTag } from '../domain/model';
+import { ColorTag, GarminSource } from '../domain/model';
 import { usePlanner } from '../state/context';
-import { GoalForm } from './GoalForm';
+import { GoalForm, SourceSelect } from './GoalForm';
 import { formatNumberRu } from './formatters';
 
 const WD = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
@@ -20,6 +20,7 @@ export function GoalsView() {
   const [step, setStep] = useState('');
   const [days, setDays] = useState<number[]>([]);
   const [colorTag, setColorTag] = useState<ColorTag>('blue');
+  const [garminSource, setGarminSource] = useState<'' | GarminSource>('');
   const [error, setError] = useState('');
 
   function startEdit(id: string) {
@@ -32,6 +33,7 @@ export function GoalsView() {
     setStep(String(g.step).replace('.', ','));
     setDays([...g.activeWeekdays]);
     setColorTag(g.colorTag);
+    setGarminSource(g.garminSource ?? '');
     setError('');
   }
 
@@ -39,7 +41,7 @@ export function GoalsView() {
     e.preventDefault();
     const ok = store.updateGoalDef(id, {
       title, unit, target: Number(target.trim().replace(',', '.')), step: Number(step.trim().replace(',', '.')),
-      activeWeekdays: days, colorTag
+      activeWeekdays: days, colorTag, garminSource: garminSource || undefined
     });
     if (ok) setEditingId(null);
     else setError('Проверьте поля: название непустое, цель и шаг больше 0, хотя бы один день недели');
@@ -71,7 +73,7 @@ export function GoalsView() {
               <div>
                 <strong>{g.title}</strong>
                 <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
-                  цель {formatNumberRu(g.target)} {g.unit} · шаг {formatNumberRu(g.step)} · {daysLabel(g.activeWeekdays)}
+                  цель {formatNumberRu(g.target)} {g.unit} · {g.garminSource ? 'по данным Garmin' : `шаг ${formatNumberRu(g.step)}`} · {daysLabel(g.activeWeekdays)}
                 </div>
               </div>
               <div className="g-actions">
@@ -85,6 +87,16 @@ export function GoalsView() {
                   <label>Название</label>
                   <input aria-label="Название редактируемой цели" value={title} onChange={(e) => setTitle(e.target.value)} />
                 </div>
+                <SourceSelect
+                  value={garminSource}
+                  label="Источник прогресса редактируемой цели"
+                  onChange={(next) => {
+                    setGarminSource(next.value);
+                    if (next.target !== undefined) setTarget(next.target);
+                    if (next.unit !== undefined) setUnit(next.unit);
+                    if (next.step !== undefined) setStep(next.step);
+                  }}
+                />
                 <div className="form-row">
                   <div className="field">
                     <label>Цель</label>

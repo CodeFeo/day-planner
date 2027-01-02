@@ -15,12 +15,14 @@ function setupApp(opts: { syncState?: SyncStatus['state']; auth?: boolean; syncI
   const fakeSync: SyncEngine = {
     getStatus: () => status,
     getWorkoutFacts: () => null,
+    getGarminFacts: () => null,
     subscribe: () => () => {},
     syncNow: vi.fn(async () => {}),
     notifyLocalChange: vi.fn(),
     resolveInitialChoice: vi.fn(async () => {}),
     forceUploadLocal: vi.fn(async () => {}),
     refreshWorkoutFacts: vi.fn(async () => {}),
+    refreshGarminFacts: vi.fn(async () => {}),
     start: () => () => {},
     ...opts.syncImpl
   };
@@ -72,9 +74,9 @@ describe('Week / Goals / Settings / Modals', () => {
     localStore.saveAuth({ clientId: 'saved-cid', token: 'saved-token' });
     const status: SyncStatus = { state: 'idle', message: '', lastSyncedAt: null, pending: false };
     const fakeSync: SyncEngine = {
-      getStatus: () => status, getWorkoutFacts: () => null, subscribe: () => () => {},
+      getStatus: () => status, getWorkoutFacts: () => null, getGarminFacts: () => null, subscribe: () => () => {},
       syncNow: async () => {}, notifyLocalChange: () => {}, resolveInitialChoice: async () => {},
-      forceUploadLocal: async () => {}, refreshWorkoutFacts: async () => {}, start: () => () => {}
+      forceUploadLocal: async () => {}, refreshWorkoutFacts: async () => {}, refreshGarminFacts: async () => {}, start: () => () => {}
     };
     const customStore = createPlannerStore({
       localStore, clock: createClock(), syncEngine: fakeSync, storage: window.localStorage, verifyTokenFn
@@ -146,5 +148,25 @@ describe('Week / Goals / Settings / Modals', () => {
     await screen.findByText(/В бэкапе живых задач и целей: 1/);
     expect(screen.getByRole('button', { name: 'Полная замена (стереть остальное)' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Подтвердить: удалить/ })).toBeNull();
+  });
+
+  it('создание цели с источником Garmin и возврат в ручной режим через редактирование', async () => {
+    const user = userEvent.setup();
+    const { store } = setupApp();
+    render(<App store={store} />);
+    await user.click(screen.getByRole('button', { name: 'Цели' }));
+    await user.click(screen.getByRole('button', { name: '+ Новая цель' }));
+    await user.type(screen.getByLabelText('Название цели'), 'Шаги с Garmin');
+    await user.selectOptions(screen.getByLabelText('Источник прогресса цели'), 'steps');
+    expect((screen.getByLabelText('Целевое значение') as HTMLInputElement).value).toBe('10000');
+    await user.click(screen.getByRole('button', { name: 'Сохранить цель' }));
+
+    expect(store.getState().data.goalDefs[0].garminSource).toBe('steps');
+    expect(store.getState().data.goalDefs[0].target).toBe(10000);
+
+    await user.click(screen.getByRole('button', { name: 'Изменить цель Шаги с Garmin' }));
+    await user.selectOptions(screen.getByLabelText('Источник прогресса редактируемой цели'), '');
+    await user.click(screen.getByRole('button', { name: 'Сохранить изменения' }));
+    expect(store.getState().data.goalDefs[0].garminSource).toBeUndefined();
   });
 });

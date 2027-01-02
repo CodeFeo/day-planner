@@ -1,4 +1,6 @@
 export type ColorTag = 'blue' | 'cyan' | 'green';
+export type GarminSource = 'steps' | 'cardioMinutes' | 'cardioDistanceKm';
+export type GarminActivityKind = 'running' | 'walking' | 'cycling' | 'swimming' | 'strength' | 'other';
 
 export interface BaseRecord {
   id: string;
@@ -14,6 +16,7 @@ export interface GoalDef extends BaseRecord {
   activeWeekdays: number[];
   colorTag: ColorTag;
   sortOrder: number;
+  garminSource?: GarminSource;
 }
 export interface GoalProgress extends BaseRecord {
   goalId: string;
@@ -44,6 +47,27 @@ export interface WorkoutFactItem {
 export interface WorkoutFacts {
   format: 'WorkoutFacts'; version: number; exportedAt: string;
   reminders: WorkoutReminder[]; recentWorkouts: WorkoutFactItem[];
+}
+export interface GarminActivity {
+  id: number; kind: GarminActivityKind; typeKey: string; title: string; startTimeLocal: string;
+  durationSec: number; distanceMeters: number; avgHeartRate: number | null; calories: number | null;
+}
+export interface GarminDay {
+  date: string;
+  steps: number | null; stepGoal: number | null;
+  sleepSeconds: number | null; sleepScore: number | null;
+  restingHeartRate: number | null; avgStress: number | null;
+  bodyBatteryHigh: number | null; bodyBatteryLow: number | null;
+  trainingReadiness: number | null;
+  activities: GarminActivity[];
+}
+export interface GarminFacts {
+  format: 'GarminFacts'; version: number; exportedAt: string;
+  days: Record<string, GarminDay>;
+}
+
+export function normalizeGarminSource(v: unknown): GarminSource | undefined {
+  return v === 'steps' || v === 'cardioMinutes' || v === 'cardioDistanceKm' ? v : undefined;
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -83,7 +107,7 @@ export function parsePlannerData(raw: unknown): PlannerData {
     schemaVersion: 1,
     exportedAt: isNum(raw.exportedAt) ? raw.exportedAt : 0,
     originDeviceId: isStr(raw.originDeviceId) ? raw.originDeviceId : '',
-    goalDefs: raw.goalDefs.filter(isGoalDef).map((g) => ({ ...g, deletedAt: numOrNull(g.deletedAt), colorTag: colorTag(g.colorTag) })),
+    goalDefs: raw.goalDefs.filter(isGoalDef).map((g) => ({ ...g, deletedAt: numOrNull(g.deletedAt), colorTag: colorTag(g.colorTag), garminSource: normalizeGarminSource(g.garminSource) })),
     goalProgress: raw.goalProgress.filter(isGoalProgress).map((g) => ({ ...g, deletedAt: numOrNull(g.deletedAt) })),
     tasks: raw.tasks.filter(isTask).map((t) => ({ ...t, deletedAt: numOrNull(t.deletedAt), timeLabel: isStr(t.timeLabel) ? t.timeLabel : '', doneAt: numOrNull(t.doneAt) }))
   };
@@ -115,5 +139,48 @@ export function parseWorkoutFacts(raw: unknown): WorkoutFacts | null {
     exportedAt: isStr(raw.exportedAt) ? raw.exportedAt : '',
     reminders,
     recentWorkouts
+  };
+}
+
+const GARMIN_KINDS: GarminActivityKind[] = ['running', 'walking', 'cycling', 'swimming', 'strength', 'other'];
+const isValidDayKey = (k: string) => /^\d{4}-\d{2}-\d{2}$/.test(k);
+
+export function parseGarminFacts(raw: unknown): GarminFacts | null {
+  if (!isObj(raw) || raw.format !== 'GarminFacts' || !isObj(raw.days)) return null;
+  const days: Record<string, GarminDay> = {};
+  for (const [key, val] of Object.entries(raw.days)) {
+    if (!isValidDayKey(key) || !isObj(val)) continue;
+    const acts: GarminActivity[] = (Array.isArray(val.activities) ? val.activities : [])
+      .filter((a: unknown): a is Record<string, unknown> => isObj(a) && isNum(a.id) && isStr(a.title))
+      .map((a) => ({
+        id: a.id as number,
+        kind: GARMIN_KINDS.includes(a.kind as GarminActivityKind) ? (a.kind as GarminActivityKind) : 'other',
+        typeKey: isStr(a.typeKey) ? a.typeKey : '',
+        title: a.title as string,
+        startTimeLocal: isStr(a.startTimeLocal) ? a.startTimeLocal : '',
+        durationSec: isNum(a.durationSec) && a.durationSec >= 0 ? a.durationSec : 0,
+        distanceMeters: isNum(a.distanceMeters) && a.distanceMeters >= 0 ? a.distanceMeters : 0,
+        avgHeartRate: numOrNull(a.avgHeartRate),
+        calories: numOrNull(a.calories)
+      }));
+    days[key] = {
+      date: key,
+      steps: numOrNull(val.steps),
+      stepGoal: numOrNull(val.stepGoal),
+      sleepSeconds: numOrNull(val.sleepSeconds),
+      sleepScore: numOrNull(val.sleepScore),
+      restingHeartRate: numOrNull(val.restingHeartRate),
+      avgStress: numOrNull(val.avgStress),
+      bodyBatteryHigh: numOrNull(val.bodyBatteryHigh),
+      bodyBatteryLow: numOrNull(val.bodyBatteryLow),
+      trainingReadiness: numOrNull(val.trainingReadiness),
+      activities: acts
+    };
+  }
+  return {
+    format: 'GarminFacts',
+    version: isNum(raw.version) ? raw.version : 1,
+    exportedAt: isStr(raw.exportedAt) ? raw.exportedAt : '',
+    days
   };
 }

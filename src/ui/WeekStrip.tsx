@@ -4,7 +4,7 @@ import { WEEKDAY_SHORT } from './formatters';
 
 export function WeekStrip() {
   const { state, store } = usePlanner();
-  const cells = weekStrip(state.data.goalDefs, state.data.tasks, state.data.goalProgress, state.selectedDate, state.today, state.facts);
+  const cells = weekStrip(state.data.goalDefs, state.data.tasks, state.data.goalProgress, state.selectedDate, state.today, state.facts, state.garminFacts);
   return (
     <div className="days-strip">
       {cells.map((c, i) => (

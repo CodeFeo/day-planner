@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { GoalDef, GoalProgress, Task, WorkoutFacts } from './model';
+import { GoalDef, GoalProgress, Task, WorkoutFacts, GarminFacts } from './model';
 import {
-  activeGoalsForDate, visibleTasks, getGoalValue, isGoalDone, stepGoalProgress,
+  activeGoalsForDate, visibleTasks, getGoalValue, effectiveGoalValue, isGoalDone, stepGoalProgress,
   dayProgress, carryOverUnfinished, workoutReminderForDate
 } from './dayLogic';
 
@@ -121,5 +121,47 @@ describe('тренировка и процент дня', () => {
     const factsTue: WorkoutFacts = { ...facts, recentWorkouts: [{ id: 1, title: 'Ноги', templateName: null, date: '2026-12-29', startedAt: null, finishedAt: null, durationSec: 100, tonnageKg: 10, recordsCount: 0, doneSets: 1, exerciseCount: 1 }] };
     expect(dayProgress([], [], [], '2026-12-29', factsTue)).toEqual({ total: 1, done: 1, percent: 100 });
     expect(dayProgress([], [], [], '2026-12-29', facts)).toEqual({ total: 0, done: 0, percent: 0 });
+  });
+});
+
+describe('Garmin автозасчёт целей (effectiveGoalValue)', () => {
+  const gf: GarminFacts = {
+    format: 'GarminFacts', version: 1, exportedAt: '2027-01-02T09:15:00+07:00',
+    days: {
+      '2027-01-02': {
+        date: '2027-01-02', steps: 10500, stepGoal: 10000, sleepSeconds: 27000, sleepScore: 80,
+        restingHeartRate: 52, avgStress: 25, bodyBatteryHigh: 85, bodyBatteryLow: 30, trainingReadiness: null,
+        activities: [
+          { id: 1, kind: 'running', typeKey: 'running', title: 'Бег', startTimeLocal: '2027-01-02T08:00:00', durationSec: 1500, distanceMeters: 4300, avgHeartRate: 135, calories: 300 },
+          { id: 2, kind: 'walking', typeKey: 'walking', title: 'Прогулка', startTimeLocal: '2027-01-02T12:00:00', durationSec: 900, distanceMeters: 1200, avgHeartRate: 95, calories: 80 },
+          { id: 3, kind: 'strength', typeKey: 'strength_training', title: 'Зал', startTimeLocal: '2027-01-02T18:00:00', durationSec: 3600, distanceMeters: 0, avgHeartRate: 100, calories: 250 }
+        ]
+      }
+    }
+  };
+
+  it('для ручной цели берёт ручной прогресс, а для привязанных источников — только данные Garmin и только кардио', () => {
+    const manual = goal({ garminSource: undefined });
+    expect(effectiveGoalValue([], manual, '2027-01-02', gf)).toBe(0);
+
+    const stepsGoal = goal({ target: 10000, unit: 'шаг.', garminSource: 'steps' });
+    const manualProgress = stepGoalProgress([], stepsGoal.id, '2027-01-02', 9999, 100, uid);
+    expect(effectiveGoalValue(manualProgress, stepsGoal, '2027-01-02', gf)).toBe(10500);
+
+    const minGoal = goal({ target: 40, unit: 'мин', garminSource: 'cardioMinutes' });
+    expect(effectiveGoalValue([], minGoal, '2027-01-02', gf)).toBe(40);
+
+    const kmGoal = goal({ target: 5, unit: 'км', garminSource: 'cardioDistanceKm' });
+    expect(effectiveGoalValue([], kmGoal, '2027-01-02', gf)).toBe(5.5);
+
+    expect(effectiveGoalValue([], stepsGoal, '2027-01-03', gf)).toBe(0);
+    expect(effectiveGoalValue([], stepsGoal, '2027-01-02', null)).toBe(0);
+  });
+
+  it('dayProgress засчитывает привязанную цель по шагам Garmin и меняет процент дня', () => {
+    const g = goal({ id: 'gs', target: 10000, garminSource: 'steps' });
+    const manualProgress = stepGoalProgress([], 'gs', '2027-01-02', 5000, 100, uid);
+    expect(dayProgress([g], [], manualProgress, '2027-01-02', null, gf)).toEqual({ total: 1, done: 1, percent: 100 });
+    expect(dayProgress([g], [], manualProgress, '2027-01-02', null, null)).toEqual({ total: 1, done: 0, percent: 0 });
   });
 });

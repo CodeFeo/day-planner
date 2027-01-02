@@ -213,6 +213,26 @@ export function SettingsView() {
         </div>
       </section>
 
+      <section className="card">
+        <div className="card-h">Garmin (статистика с часов)</div>
+        <div className="card-body">
+          <p style={{ marginTop: 0, fontSize: 14 }}>
+            {state.garminFacts
+              ? `Файл Garmin прочитан · дней в сводке: ${Object.keys(state.garminFacts.days).length}${state.garminFacts.exportedAt ? ` · выгружено с ПК: ${new Date(state.garminFacts.exportedAt).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : ''}`
+              : 'Сводка Garmin пока не поступала — планировщик работает и без неё.'}
+          </p>
+          <p className="muted" style={{ fontSize: 12 }}>
+            Данные читает скрипт garmin-sync на ПК и пишет в закрытый файл garmin-facts.json на Яндекс.Диске. Планировщик только читает этот файл и никогда его не перезаписывает.
+          </p>
+          <div className="g-actions">
+            <button type="button" className="btn sm" onClick={() => { void store.refreshGarminFacts(); }}>Обновить данные Garmin</button>
+            <button type="button" className="btn sm" aria-pressed={state.garminVisible} onClick={() => store.setGarminVisible(!state.garminVisible)}>
+              Блок Garmin на экране дня: {state.garminVisible ? 'показан' : 'скрыт'}
+            </button>
+          </div>
+        </div>
+      </section>
+
       {restoreInfo && (
         <RestoreDialog restoreInfo={restoreInfo} resultText={resultText} onResult={setResultText} onClose={() => setRestoreInfo(null)} />
       )}

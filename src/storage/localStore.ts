@@ -1,4 +1,4 @@
-import { PlannerData, WorkoutFacts, emptyPlannerData, parsePlannerData, parseWorkoutFacts } from '../domain/model';
+import { PlannerData, WorkoutFacts, GarminFacts, emptyPlannerData, parsePlannerData, parseWorkoutFacts, parseGarminFacts } from '../domain/model';
 
 export const STORAGE_KEYS = {
   data: 'dayplanner.data.v1',
@@ -6,6 +6,8 @@ export const STORAGE_KEYS = {
   auth: 'dayplanner.auth.v1',
   facts: 'dayplanner.workoutFacts.v1',
   factsTag: 'dayplanner.workoutFacts.tag',
+  garminFacts: 'dayplanner.garminFacts.v1',
+  garminTag: 'dayplanner.garminFacts.tag',
   deviceId: 'dayplanner.deviceId'
 } as const;
 
@@ -92,6 +94,25 @@ export function createLocalStore(storage: Storage, now: () => number = () => Dat
       if (!raw) return { facts: null, tag };
       try {
         return { facts: parseWorkoutFacts(JSON.parse(raw)), tag };
+      } catch {
+        return { facts: null, tag };
+      }
+    },
+    saveGarminCache(facts: GarminFacts | null, tag: string): void {
+      if (!facts) {
+        storage.removeItem(STORAGE_KEYS.garminFacts);
+        storage.setItem(STORAGE_KEYS.garminTag, tag);
+        return;
+      }
+      storage.setItem(STORAGE_KEYS.garminFacts, JSON.stringify(facts));
+      storage.setItem(STORAGE_KEYS.garminTag, tag);
+    },
+    loadGarminCache(): { facts: GarminFacts | null; tag: string } {
+      const raw = storage.getItem(STORAGE_KEYS.garminFacts);
+      const tag = storage.getItem(STORAGE_KEYS.garminTag) ?? '';
+      if (!raw) return { facts: null, tag };
+      try {
+        return { facts: parseGarminFacts(JSON.parse(raw)), tag };
       } catch {
         return { facts: null, tag };
       }

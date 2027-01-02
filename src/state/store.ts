@@ -3,7 +3,7 @@ import { SyncEngine, SyncStatus } from '../sync/syncEngine';
 import { createDiskClient } from '../sync/yandexDisk';
 import { createClock } from '../domain/clock';
 import {
-  PlannerData, WorkoutFacts, ColorTag, emptyPlannerData, parsePlannerData
+  PlannerData, WorkoutFacts, GarminFacts, ColorTag, GarminSource, emptyPlannerData, parsePlannerData, normalizeGarminSource
 } from '../domain/model';
 import {
   stepGoalProgress, upsertGoalProgress, round4, carryOverUnfinished
@@ -13,15 +13,19 @@ import { applyBackupMerge, applyBackupReplace } from '../domain/backup';
 import { extractAccessToken } from '../sync/tokenParser';
 
 export const RELAY_KEY = 'dayplanner.relayUrl';
+export const GARMIN_VISIBLE_KEY = 'dayplanner.garminVisible';
 export type ScreenName = 'day' | 'week' | 'goals' | 'settings';
 
 export interface GoalDefInput {
   title: string; unit: string; target: number; step: number; activeWeekdays: number[]; colorTag: ColorTag;
+  garminSource?: GarminSource;
 }
 
 export interface PlannerUIState {
   data: PlannerData;
   facts: WorkoutFacts | null;
+  garminFacts: GarminFacts | null;
+  garminVisible: boolean;
   selectedDate: string;
   today: string;
   screen: ScreenName;
@@ -55,6 +59,8 @@ export interface PlannerStore {
   resolveInitialChoice(choice: 'merge' | 'keepDevice'): Promise<void>;
   forceUploadLocal(): Promise<void>;
   refreshFacts(): Promise<void>;
+  refreshGarminFacts(): Promise<void>;
+  setGarminVisible(v: boolean): void;
   saveAuth(clientId: string, token: string): void;
   clearAuth(): void;
   setRelayUrl(url: string): void;
@@ -85,6 +91,8 @@ export function createPlannerStore(deps: {
   let state: PlannerUIState = {
     data: initialLoad.data,
     facts: syncEngine.getWorkoutFacts(),
+    garminFacts: syncEngine.getGarminFacts(),
+    garminVisible: storage.getItem(GARMIN_VISIBLE_KEY) !== '0',
     selectedDate: todayInit,
     today: todayInit,
     screen: 'day',
@@ -103,7 +111,7 @@ export function createPlannerStore(deps: {
     listeners.forEach((fn) => fn());
   }
   function emit() {
-    state = { ...state, sync: syncEngine.getStatus(), facts: syncEngine.getWorkoutFacts(), data: localStore.loadData().data };
+    state = { ...state, sync: syncEngine.getStatus(), facts: syncEngine.getWorkoutFacts(), garminFacts: syncEngine.getGarminFacts(), data: localStore.loadData().data };
     notify();
   }
   function commitData(next: PlannerData) {
@@ -128,7 +136,8 @@ export function createPlannerStore(deps: {
     const activeWeekdays = [...new Set(g.activeWeekdays.filter((d) => Number.isInteger(d) && d >= 1 && d <= 7))].sort((a, b) => a - b);
     if (!title || !Number.isFinite(g.target) || g.target <= 0 || !Number.isFinite(g.step) || g.step <= 0 || activeWeekdays.length === 0) return null;
     const colorTag: ColorTag = g.colorTag === 'cyan' || g.colorTag === 'green' ? g.colorTag : 'blue';
-    return { title, unit: (g.unit ?? '').trim(), target: g.target, step: g.step, activeWeekdays, colorTag };
+    const garminSource = normalizeGarminSource(g.garminSource);
+    return { title, unit: (g.unit ?? '').trim(), target: g.target, step: g.step, activeWeekdays, colorTag, garminSource };
   }
 
   const api: PlannerStore = {
@@ -277,6 +286,12 @@ export function createPlannerStore(deps: {
     resolveInitialChoice: (choice) => syncEngine.resolveInitialChoice(choice),
     forceUploadLocal: () => syncEngine.forceUploadLocal(),
     refreshFacts: () => syncEngine.refreshWorkoutFacts(),
+    refreshGarminFacts: () => syncEngine.refreshGarminFacts(),
+    setGarminVisible(v) {
+      storage.setItem(GARMIN_VISIBLE_KEY, v ? '1' : '0');
+      state = { ...state, garminVisible: v };
+      notify();
+    },
     saveAuth(clientId, token) {
       localStore.saveAuth({ clientId: clientId.trim(), token: extractAccessToken(token) });
       emit();

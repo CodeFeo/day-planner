@@ -12,12 +12,14 @@ function fakeSyncEngine(): SyncEngine & { notifyLocalChange: ReturnType<typeof v
   return {
     getStatus: () => status,
     getWorkoutFacts: () => null,
+    getGarminFacts: () => null,
     subscribe: () => () => {},
     syncNow: vi.fn(async () => {}),
     notifyLocalChange: vi.fn(),
     resolveInitialChoice: vi.fn(async () => {}),
     forceUploadLocal: vi.fn(async () => {}),
     refreshWorkoutFacts: vi.fn(async () => {}),
+    refreshGarminFacts: vi.fn(async () => {}),
     start: () => () => {}
   };
 }

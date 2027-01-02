@@ -11,9 +11,9 @@ function makeAppTestStore(): PlannerStore {
   window.localStorage.clear();
   const idle = { state: 'idle' as const, message: '', lastSyncedAt: null, pending: false };
   const fakeSync: SyncEngine = {
-    getStatus: () => idle, getWorkoutFacts: () => null, subscribe: () => () => {},
+    getStatus: () => idle, getWorkoutFacts: () => null, getGarminFacts: () => null, subscribe: () => () => {},
     syncNow: async () => {}, notifyLocalChange: () => {}, resolveInitialChoice: async () => {},
-    forceUploadLocal: async () => {}, refreshWorkoutFacts: async () => {}, start: () => () => {}
+    forceUploadLocal: async () => {}, refreshWorkoutFacts: async () => {}, refreshGarminFacts: async () => {}, start: () => () => {}
   };
   const localStore = createLocalStore(window.localStorage);
   return createPlannerStore({ localStore, clock: createClock(), syncEngine: fakeSync, storage: window.localStorage });
